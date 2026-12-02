@@ -83,6 +83,11 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _repo_relative(path: Path) -> str:
+    """Store video paths relative to the repository root, never absolute."""
+    return Path(os.path.relpath(path.resolve(), ROOT)).as_posix()
+
+
 def _clean_message(message: dict[str, Any]) -> dict[str, Any]:
     """Keep only fields accepted by OpenAI-compatible chat APIs."""
     cleaned: dict[str, Any] = {}
@@ -240,7 +245,7 @@ def run_trial(
     practice_count = 0
     video_failure: str | None = None
     initial_user = (
-        f"Start seed {seed}. Call observe first, use at most three practice pushes "
+        "Start a new episode. Call observe first, use at most three practice pushes "
         "to infer the hidden physics, then make exactly one final_push. "
         "Do not ask for hidden parameters or filesystem access."
     )
@@ -335,7 +340,7 @@ def run_trial(
                 result = _run_cli(session_dir, name, arguments, extra_env=extra_env)
                 if expected_video is not None:
                     if expected_video.exists():
-                        videos.append(str(expected_video))
+                        videos.append(_repo_relative(expected_video))
                     elif "error" not in result:
                         video_failure = f"video_recording_failed: {name}"
                 if api_format == "anthropic":
@@ -369,7 +374,7 @@ def run_trial(
         if not videos:
             fallback = video_dir / f"{safe_model}_seed{seed}_no_push.mp4"
             if _record_idle_fallback(seed, fallback):
-                videos.append(str(fallback))
+                videos.append(_repo_relative(fallback))
                 recording_failure = None
             else:
                 recording_failure = "video_recording_failed: no_push_fallback"
@@ -435,8 +440,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="run_trials.py",
         description="Evaluate a model through env/curling_cli.py using OpenAI-compatible or Anthropic APIs.",
     )
-    parser.add_argument("--api-format", choices=("openai", "anthropic"), default="openai",
-                        help="API protocol to use (default: openai).")
+    parser.add_argument("--api-format", choices=("openai", "anthropic"), default=None,
+                        help="API protocol; defaults to openai, or anthropic when --base-url points at api.anthropic.com.")
     parser.add_argument("--model", default="deepseek-chat")
     parser.add_argument("--base-url", default=None,
                         help="API base URL; defaults to the DeepSeek or Anthropic API for the selected format.")
@@ -450,14 +455,20 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.api_format == "anthropic":
+    if args.api_format is not None:
+        api_format = args.api_format
+    elif args.base_url and "api.anthropic.com" in args.base_url:
+        api_format = "anthropic"
+    else:
+        api_format = "openai"
+    if api_format == "anthropic":
         api_key = args.api_key or os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("OPENAI_API_KEY")
-        base_url = args.base_url or "https://api.anthropic.com/v1"
+        base_url = (args.base_url or "https://api.anthropic.com/v1").rstrip("/")
     else:
         api_key = args.api_key or os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("OPENAI_API_KEY")
-        base_url = args.base_url or "https://api.deepseek.com/v1"
+        base_url = (args.base_url or "https://api.deepseek.com/v1").rstrip("/")
     if not api_key:
-        env_name = "ANTHROPIC_API_KEY" if args.api_format == "anthropic" else "DEEPSEEK_API_KEY / OPENAI_API_KEY"
+        env_name = "ANTHROPIC_API_KEY" if api_format == "anthropic" else "DEEPSEEK_API_KEY / OPENAI_API_KEY"
         parser.error(f"no API key supplied; use --api-key or set {env_name}")
     if shutil.which("ffmpeg") is None:
         parser.error("ffmpeg is required for recording; install it with `sudo apt install ffmpeg`")
@@ -469,7 +480,7 @@ def main(argv: list[str] | None = None) -> int:
     for seed in args.seeds:
         trial = run_trial(
             args.model, base_url, api_key, seed, system_prompt,
-            video_dir=video_dir, api_format=args.api_format,
+            video_dir=video_dir, api_format=api_format,
         )
         _update_summary(SUMMARY_FILE, trial)
         status = "PASS" if trial["passed"] else "FAIL"

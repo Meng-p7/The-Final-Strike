@@ -30,41 +30,33 @@ uv sync
 uv run python run_calibration.py
 ```
 
-This runs the oracle and both negative controls across five seeds, then writes `results/check-report.json` and `results/cover.png`.
+This runs the oracle and both negative controls across five seeds, then writes `results/check-report.json`. The benchmark cover image is `cover.png` at the repository root.
 
-## Model trials
+## Run Model Trials
 
-`run_trials.py` uses only the Python standard library and supports OpenAI-compatible Chat Completions APIs (including DeepSeek) and Claude through Anthropic's native Messages API.
-
-### OpenAI-compatible API
+`run_trials.py` uses only the Python standard library and supports both OpenAI-compatible Chat Completions APIs and Anthropic's native Messages API. Set the provider's API key environment variable (`DEEPSEEK_API_KEY` / `OPENAI_API_KEY` for OpenAI-compatible providers, `ANTHROPIC_API_KEY` for Anthropic), then run:
 
 ```bash
-export MY_API_KEY="..."
+export DEEPSEEK_API_KEY="..."
 uv run python run_trials.py \
   --api-format openai \
-  --model your-model-name \
-  --base-url https://your-api.example.com/v1 \
-  --api-key "$MY_API_KEY" \
+  --model deepseek-flash \
+  --base-url https://api.deepseek.com \
+  --api-key "$DEEPSEEK_API_KEY" \
   --seeds 10 11 12 \
   --video-dir results/videos
 ```
 
-The endpoint must expose `POST /chat/completions` and accept Bearer authentication. If `--api-key` is omitted, the script reads `DEEPSEEK_API_KEY` first, then `OPENAI_API_KEY`. The default base URL is `https://api.deepseek.com/v1`.
+Only `--base-url` and `--api-format` change between providers:
 
-### Claude native Anthropic API
+| Provider | `--base-url` | `--api-format` |
+| :--- | :--- | :--- |
+| DeepSeek | `https://api.deepseek.com` | `openai` (default) |
+| OpenAI | `https://api.openai.com/v1` | `openai` |
+| OpenAI-compatible relay | `https://<relay-host>/v1` | `openai` |
+| Anthropic | `https://api.anthropic.com/v1` | `anthropic` |
 
-```bash
-export ANTHROPIC_API_KEY="..."
-uv run python run_trials.py \
-  --api-format anthropic \
-  --model claude-sonnet-4-5 \
-  --base-url https://api.anthropic.com/v1 \
-  --api-key "$ANTHROPIC_API_KEY" \
-  --seeds 10 11 12 \
-  --video-dir results/videos
-```
-
-This mode calls Anthropic's native `POST /messages` endpoint, uses `x-api-key` and `anthropic-version` headers, and formats tools and tool results using Anthropic's native Messages API schema. `--base-url` defaults to `https://api.anthropic.com/v1`; if `--api-key` is omitted, the script reads `ANTHROPIC_API_KEY` first (then `OPENAI_API_KEY`).
+`--api-format` defaults to `openai` and is detected automatically when `--base-url` points at `api.anthropic.com`; trailing slashes in `--base-url` are normalised. OpenAI-compatible providers use `POST /chat/completions` with Bearer authentication, while Anthropic uses `POST /messages` with `x-api-key` and `anthropic-version` headers. If `--api-key` is omitted, the script reads the selected provider's environment variable first, then `OPENAI_API_KEY`.
 
 ### Automatic video recording
 

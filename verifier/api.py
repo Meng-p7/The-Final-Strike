@@ -12,6 +12,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -24,6 +25,24 @@ from .video import PushVideoRecorder, record_idle_video
 STATE_FILE = "state.json"
 DEFAULT_SESSION_DIR = Path(tempfile.gettempdir()) / f"the-final-strike-{os.getuid()}"
 
+# Verifier-only fields and file names must never appear in agent-facing JSON.
+_SENSITIVE_KEYS = frozenset({"seed", "friction_mu", "stone_mass", "tilt_deg"})
+
+
+class Rejected(Exception):
+    """A command refused before any physics is simulated."""
+
+
+def _public(value: Any) -> Any:
+    """Return a copy of `value` with verifier-only details removed."""
+    if isinstance(value, dict):
+        return {k: _public(v) for k, v in value.items() if k not in _SENSITIVE_KEYS}
+    if isinstance(value, (list, tuple)):
+        return [_public(v) for v in value]
+    if isinstance(value, str):
+        return value.replace(STATE_FILE, "<session-state>")
+    return value
+
 
 def _state_path(session_dir: str) -> Path:
     return Path(session_dir) / STATE_FILE
@@ -32,7 +51,7 @@ def _state_path(session_dir: str) -> Path:
 def _load(session_dir: str) -> dict:
     p = _state_path(session_dir)
     if not p.exists():
-        raise SystemExit(f"session not initialised: {p} (run `init --seed N` first)")
+        raise Rejected("session not initialised; run init first")
     return json.loads(p.read_text())
 
 
@@ -54,11 +73,11 @@ def _sample_hidden(seed: int) -> dict:
 def _validate_push(force: float, angle: float, release_x: float) -> None:
     r = CONFIG.rules
     if not (r.force_range[0] <= force <= r.force_range[1]):
-        raise SystemExit(f"force {force} outside {r.force_range}")
+        raise Rejected(f"force {force} outside [{r.force_range[0]}, {r.force_range[1]}]")
     if not (r.angle_range[0] <= angle <= r.angle_range[1]):
-        raise SystemExit(f"angle {angle} outside {r.angle_range}")
+        raise Rejected(f"angle {angle} outside [{r.angle_range[0]}, {r.angle_range[1]}]")
     if not (r.release_x_range[0] <= release_x <= r.release_x_range[1]):
-        raise SystemExit(f"release_x {release_x} outside {r.release_x_range}")
+        raise Rejected(f"release_x {release_x} outside [{r.release_x_range[0]}, {r.release_x_range[1]}]")
 
 
 def _do_push(state: dict, force: float, angle: float, release_x: float) -> dict:
@@ -87,7 +106,7 @@ def cmd_init(args) -> dict:
         "grade": None,
     }
     _save(args.session_dir, state)
-    return {"ok": True, "seed": args.seed, "practice_left": state["practice_left"]}
+    return {"ok": True, "practice_left": state["practice_left"]}
 
 
 def cmd_observe(args) -> dict:
@@ -112,14 +131,14 @@ def _push_common(args, is_final: bool) -> dict:
     _validate_push(args.force, args.angle, args.release_x)
     if is_final:
         if st["final"] is not None:
-            raise SystemExit("final_push already used")
+            raise Rejected("final_push already used")
         if CONFIG.rules.max_final < 1:
-            raise SystemExit("no final push allowed")
+            raise Rejected("no final push allowed")
     else:
-        if st["practice_left"] <= 0:
-            raise SystemExit("no practice pushes left")
         if st["final"] is not None:
-            raise SystemExit("episode already finished")
+            raise Rejected("episode already finished; no practice pushes after final_push")
+        if st["practice_left"] <= 0:
+            raise Rejected("no practice pushes left")
     res = _do_push(st, args.force, args.angle, args.release_x)
     entry = {k: res[k] for k in ("force", "angle_deg", "release_x", "x", "y", "foul")}
     if is_final:
@@ -139,7 +158,7 @@ def _push_common(args, is_final: bool) -> dict:
 def cmd_grade(args) -> dict:
     st = _load(args.session_dir)
     if st["grade"] is None:
-        raise SystemExit("no final push recorded yet")
+        raise Rejected("no final push recorded yet")
     return st["grade"]
 
 
@@ -161,21 +180,25 @@ def main() -> None:
     ap.add_argument("--output", default=None)
     args = ap.parse_args()
 
-    if args.command == "init":
-        out = cmd_init(args)
-    elif args.command == "observe":
-        out = cmd_observe(args)
-    elif args.command == "practice_push":
-        out = _push_common(args, is_final=False)
-    elif args.command == "final_push":
-        out = _push_common(args, is_final=True)
-    elif args.command == "record_idle":
-        if not args.output:
-            raise SystemExit("record_idle requires --output")
-        out = cmd_record_idle(args)
-    else:
-        out = cmd_grade(args)
-    json.dump(out, sys.stdout)
+    try:
+        if args.command == "init":
+            out = cmd_init(args)
+        elif args.command == "observe":
+            out = cmd_observe(args)
+        elif args.command == "practice_push":
+            out = _push_common(args, is_final=False)
+        elif args.command == "final_push":
+            out = _push_common(args, is_final=True)
+        elif args.command == "record_idle":
+            if not args.output:
+                raise Rejected("record_idle requires --output")
+            out = cmd_record_idle(args)
+        else:
+            out = cmd_grade(args)
+    except Rejected as exc:
+        # Rejections are returned as JSON too, and never reach the simulator.
+        out = {"ok": False, "error": str(exc)}
+    json.dump(_public(out), sys.stdout)
     sys.stdout.write("\n")
 
 

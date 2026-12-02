@@ -32,8 +32,9 @@ uv run python run_calibration.py
 
 The calibration runs the reference oracle and both negative controls on seeds `0, 1, 2, 3, 4`, then writes:
 
-- `results/check-report.json` — per-seed practice/final results and aggregate acceptance;
-- `results/cover.png` — offscreen MuJoCo render of a push in progress.
+- `results/check-report.json` — per-seed practice/final results and aggregate acceptance.
+
+The benchmark cover image is `cover.png` at the repository root.
 
 Expected summary:
 
