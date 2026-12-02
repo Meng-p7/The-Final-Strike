@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Final Strike · 中英文切换</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f8fa;
+    --panel: #ffffff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #656d76;
+    --accent: #0969da;
+    --accent-soft: #ddf4ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    line-height: 1.65;
+  }
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; font-size: 15px; margin-right: auto; }
+  .brand a { color: var(--text); text-decoration: none; }
+  .brand a:hover { color: var(--accent); }
+  .toggle { display: flex; gap: 4px; padding: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+  .toggle button {
+    border: 0;
+    border-radius: 6px;
+    padding: 5px 14px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--muted);
+    background: transparent;
+    cursor: pointer;
+  }
+  .toggle button:hover { color: var(--text); }
+  .toggle button[aria-pressed="true"] { background: var(--panel); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
+  main { max-width: 900px; margin: 24px auto 60px; padding: 28px 36px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+  h1, h2, h3 { line-height: 1.3; margin-top: 1.6em; }
+  h1 { margin-top: 0; font-size: 30px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  h2 { font-size: 22px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 17px; }
+  a { color: var(--accent); }
+  img { max-width: 100%; height: auto; }
+  code { padding: .15em .4em; background: var(--bg); border-radius: 5px; font-size: 85%; }
+  pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; overflow-x: auto; }
+  pre code { padding: 0; background: none; font-size: 13px; }
+  blockquote { margin: 16px 0; padding: 4px 16px; border-left: 4px solid var(--border); color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--border); padding: 7px 12px; text-align: left; }
+  th { background: var(--bg); }
+  .status { color: var(--muted); font-size: 13px; }
+  .error { color: #cf222e; }
+  @media (max-width: 600px) { main { margin: 12px; padding: 20px; } .brand { font-size: 13px; } }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="brand"><a href="https://github.com/Meng-p7/The-Final-Strike" target="_blank" rel="noopener">The Final Strike</a></div>
+    <span class="status" id="status"></span>
+    <div class="toggle" role="group" aria-label="Language switcher">
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+      <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+    </div>
+  </div>
+  <main id="content">Loading…</main>
+
+<script>
+(function () {
+  var content = document.getElementById('content');
+  var status = document.getElementById('status');
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.toggle button'));
+  var cache = {};
+  var lang = localStorage.getItem('tfs-lang') === 'en' ? 'en' : 'zh';
+
+  var SOURCES = {
+    en: 'README.md',
+    zh: 'README_CN.md'
+  };
+
+  function stripSwitcher(text) {
+    return text.replace(/^<p align="right">[\s\S]*?<\/p>\s*/, '');
+  }
+
+  function render(next) {
+    lang = next;
+    localStorage.setItem('tfs-lang', lang);
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    });
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    status.textContent = '';
+
+    if (Object.prototype.hasOwnProperty.call(cache, lang)) {
+      content.innerHTML = cache[lang];
+      return;
+    }
+
+    content.textContent = 'Loading…';
+    fetch(SOURCES[lang], { cache: 'no-cache' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.text();
+      })
+      .then(function (text) {
+        var html = typeof marked !== 'undefined'
+          ? marked.parse(stripSwitcher(text))
+          : '<pre>' + text.replace(/[&<>]/g, function (c) {
+              return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c];
+            }) + '</pre>';
+        cache[lang] = html;
+        if (lang === (document.documentElement.lang === 'zh-CN' ? 'zh' : 'en')) {
+          content.innerHTML = html;
+        }
+      })
+      .catch(function (err) {
+        status.textContent = 'Load failed';
+        content.innerHTML = '<p class="error">Could not load ' + SOURCES[lang] + ': ' + err.message +
+          '. View the <a href="https://github.com/Meng-p7/The-Final-Strike">repository on GitHub</a> instead.</p>';
+      });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { render(b.dataset.lang); });
+  });
+  render(lang);
+})();
+</script>
+</body>
+</html>

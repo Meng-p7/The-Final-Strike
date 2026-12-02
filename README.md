@@ -1,3 +1,9 @@
+<p align="right">
+  <img src="https://img.shields.io/badge/English-当前-blue" alt="English">
+  <a href="README_CN.md"><img src="https://img.shields.io/badge/中文-切换-red" alt="中文"></a>
+  <a href="https://meng-p7.github.io/The-Final-Strike/"><img src="https://img.shields.io/badge/在线一键切换-green" alt="在线切换"></a>
+</p>
+
 # The Final Strike
 
 An isolated MuJoCo benchmark for physical reasoning: agents use 3 probe pushes behind a boundary to infer hidden friction before one final curling-stone strike.
