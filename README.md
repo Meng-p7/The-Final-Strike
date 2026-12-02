@@ -9,7 +9,7 @@ An isolated MuJoCo benchmark for physical reasoning: agents use 3 probe pushes b
 
 This task is a contributed benchmark problem for [http://agentfrontierlab.org/agents-physical-gaokao/](http://agentfrontierlab.org/agents-physical-gaokao/), and will be merged into the official repository upon review approval.
 
-![cover.png](cover.png)
+![cover.gif](cover.gif)
 
 ## Task
 
@@ -35,7 +35,7 @@ uv sync
 uv run python run_calibration.py
 ```
 
-This runs the oracle and both negative controls across five seeds, then writes `results/check-report.json`. The benchmark cover image is `cover.png` at the repository root.
+This runs the oracle and both negative controls across five seeds, then writes `results/check-report.json`. The benchmark cover image is `cover.gif` at the repository root.
 
 ## Run Model Trials
 

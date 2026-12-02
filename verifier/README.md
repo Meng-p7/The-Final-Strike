@@ -34,7 +34,7 @@ The calibration runs the reference oracle and both negative controls on seeds `0
 
 - `results/check-report.json` — per-seed practice/final results and aggregate acceptance.
 
-The benchmark cover image is `cover.png` at the repository root.
+The benchmark cover image is `cover.gif` at the repository root.
 
 Expected summary:
 

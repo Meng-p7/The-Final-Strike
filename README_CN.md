@@ -9,7 +9,7 @@
 
 本题是为 [http://agentfrontierlab.org/agents-physical-gaokao/](http://agentfrontierlab.org/agents-physical-gaokao/) 投稿的基准问题，通过评审后将合并进官方仓库。
 
-![cover.png](cover.png)
+![cover.gif](cover.gif)
 
 ## 任务
 
@@ -35,7 +35,7 @@ uv sync
 uv run python run_calibration.py
 ```
 
-该命令会在五个 seed 上运行参考解法（oracle）和两个反例，然后写入 `results/check-report.json`。基准封面图是仓库根目录的 `cover.png`。
+该命令会在五个 seed 上运行参考解法（oracle）和两个反例，然后写入 `results/check-report.json`。基准封面图是仓库根目录的 `cover.gif`。
 
 ## 运行模型试跑
 
