@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
@@ -80,6 +81,18 @@ def _validate_push(force: float, angle: float, release_x: float) -> None:
         raise Rejected(f"release_x {release_x} outside [{r.release_x_range[0]}, {r.release_x_range[1]}]")
 
 
+def _make_viewer(model, data):
+    """Open a passive MuJoCo viewer, or return None when no display is available."""
+    if os.environ.get("TFS_VIEWER") != "1":
+        return None
+    try:
+        import mujoco.viewer
+        return mujoco.viewer.launch_passive(model, data, show_left_ui=False, show_right_ui=False)
+    except Exception:
+        # Headless machines (CI, SSH without forwarding) simply skip the window.
+        return None
+
+
 def _do_push(state: dict, force: float, angle: float, release_x: float) -> dict:
     # Hidden parameters are deterministically reconstructed in memory from the
     # public seed; they are never written to the session state on disk.
@@ -87,12 +100,28 @@ def _do_push(state: dict, force: float, angle: float, release_x: float) -> dict:
     model, data, ids = build_model(CONFIG, h["friction_mu"], h["stone_mass"])
     video_path = os.environ.get("TFS_VIDEO_PATH")
     recorder = PushVideoRecorder(model, video_path) if video_path else None
+    viewer = _make_viewer(model, data)
+    viewer_tick = 0
+
+    def frame_hook(_data, t):
+        if recorder is not None:
+            recorder(_data, t)
+        nonlocal viewer_tick
+        if viewer is not None and viewer.is_running():
+            viewer_tick += 1
+            if viewer_tick % 10 == 0:
+                viewer.sync()
+                # Simulated time advances 0.001 s/step; slow the window to ~1x real time.
+                time.sleep(0.01)
+
     try:
         res = run_push(model, data, ids, CONFIG, force, angle, release_x,
-                       tilt_deg=h["tilt_deg"], frame_hook=recorder)
+                       tilt_deg=h["tilt_deg"], frame_hook=frame_hook)
     finally:
         if recorder is not None:
             recorder.close()
+        if viewer is not None:
+            viewer.close()
     return res
 
 

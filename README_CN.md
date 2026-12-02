@@ -1,7 +1,6 @@
 <p align="right">
   <a href="README.md"><img src="https://img.shields.io/badge/English-切换-blue" alt="English"></a>
   <img src="https://img.shields.io/badge/中文-当前-red" alt="中文">
-  <a href="https://meng-p7.github.io/The-Final-Strike/"><img src="https://img.shields.io/badge/在线一键切换-green" alt="在线切换"></a>
 </p>
 
 # The Final Strike（最后一击）
@@ -63,6 +62,21 @@ uv run python run_trials.py \
 | Anthropic | `https://api.anthropic.com/v1` | `anthropic` |
 
 `--api-format` 默认是 `openai`；当 `--base-url` 指向 `api.anthropic.com` 时会自动识别为 `anthropic`；`--base-url` 末尾多余的 `/` 会被自动去掉。OpenAI 兼容服务商使用 `POST /chat/completions` 和 Bearer 认证；Anthropic 使用 `POST /messages`，请求头带 `x-api-key` 和 `anthropic-version`。如果省略 `--api-key`，脚本会先读取所选服务商的环境变量，再回退到 `OPENAI_API_KEY`。
+
+### 实时可视化窗口（可选）
+
+加 `--viewer` 后，每次推击仿真时会打开一个 MuJoCo 窗口，方便在 API 试跑过程中直接看机械臂和冰壶的动作：
+
+```bash
+uv run python run_trials.py \
+  --api-format openai \
+  --model deepseek-flash \
+  --base-url https://api.deepseek.com \
+  --seeds 10 11 12 \
+  --viewer
+```
+
+每次推击会开一个窗口，按接近真实速度播放，推击结束后自动关闭。它需要图形桌面环境（X11 / Wayland）；在无图形界面的机器上窗口会被静默跳过，试跑照常进行，视频录制不受影响。
 
 ### 自动录制视频
 

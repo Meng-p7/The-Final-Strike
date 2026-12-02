@@ -236,6 +236,7 @@ def run_trial(
     system_prompt: str,
     video_dir: Path | None = None,
     api_format: str = "openai",
+    viewer: bool = False,
 ) -> dict[str, Any]:
     session_dir = tempfile.mkdtemp(prefix=f"tfs-trial-{seed}-", dir=tempfile.gettempdir())
     video_dir = video_dir or ROOT / "results" / "videos"
@@ -337,6 +338,8 @@ def run_trial(
                         label = "final"
                     expected_video = video_dir / f"{safe_model}_seed{seed}_{label}.mp4"
                     extra_env = {"TFS_VIDEO_PATH": str(expected_video)}
+                    if viewer:
+                        extra_env["TFS_VIEWER"] = "1"
                 result = _run_cli(session_dir, name, arguments, extra_env=extra_env)
                 if expected_video is not None:
                     if expected_video.exists():
@@ -449,6 +452,8 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Defaults to the selected provider's environment variable, then OPENAI_API_KEY.")
     parser.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     parser.add_argument("--video-dir", default="results/videos", help="Directory for per-push MP4 recordings.")
+    parser.add_argument("--viewer", action="store_true",
+                        help="Open a live MuJoCo window during each push (requires a graphical desktop).")
     return parser
 
 
@@ -480,7 +485,7 @@ def main(argv: list[str] | None = None) -> int:
     for seed in args.seeds:
         trial = run_trial(
             args.model, base_url, api_key, seed, system_prompt,
-            video_dir=video_dir, api_format=api_format,
+            video_dir=video_dir, api_format=api_format, viewer=args.viewer,
         )
         _update_summary(SUMMARY_FILE, trial)
         status = "PASS" if trial["passed"] else "FAIL"

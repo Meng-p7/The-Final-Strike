@@ -1,7 +1,6 @@
 <p align="right">
   <img src="https://img.shields.io/badge/English-当前-blue" alt="English">
   <a href="README_CN.md"><img src="https://img.shields.io/badge/中文-切换-red" alt="中文"></a>
-  <a href="https://meng-p7.github.io/The-Final-Strike/"><img src="https://img.shields.io/badge/在线一键切换-green" alt="在线切换"></a>
 </p>
 
 # The Final Strike
@@ -63,6 +62,21 @@ Only `--base-url` and `--api-format` change between providers:
 | Anthropic | `https://api.anthropic.com/v1` | `anthropic` |
 
 `--api-format` defaults to `openai` and is detected automatically when `--base-url` points at `api.anthropic.com`; trailing slashes in `--base-url` are normalised. OpenAI-compatible providers use `POST /chat/completions` with Bearer authentication, while Anthropic uses `POST /messages` with `x-api-key` and `anthropic-version` headers. If `--api-key` is omitted, the script reads the selected provider's environment variable first, then `OPENAI_API_KEY`.
+
+### Live viewer (optional)
+
+Add `--viewer` to open a MuJoCo window while each push is simulated, so you can watch the arm and the stone during an API trial:
+
+```bash
+uv run python run_trials.py \
+  --api-format openai \
+  --model deepseek-flash \
+  --base-url https://api.deepseek.com \
+  --seeds 10 11 12 \
+  --viewer
+```
+
+A window opens for each push, plays at roughly 1x real time, and closes when that push finishes. It requires a graphical desktop (X11/Wayland); on a headless machine the window is skipped silently and the trial continues as normal. Video recording is unaffected.
 
 ### Automatic video recording
 
