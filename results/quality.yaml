@@ -1,0 +1,25 @@
+task_id: the-final-strike
+checked_at: "2026-12-02"
+checks:
+  hidden_params_not_in_env:
+    passed: true
+    evidence: >-
+      env/curling_cli.py exposes only observe, practice_push, final_push and grade;
+      verifier/api.py reconstructs hidden friction, mass and tilt in memory from
+      the seed and never writes them to state.json or agent-facing JSON.
+  redline_geom_latch:
+    passed: true
+    evidence: >-
+      sim_runner.py latches a foul whenever an arm bounding edge or any U-head
+      front-edge site reaches x >= 0.0; negatives/redline_foul.py is rejected on
+      all five calibration seeds.
+  oracle_5_of_5_pass:
+    passed: true
+    evidence: >-
+      results/check-report.json records oracle_passed=5, oracle_total=5 and
+      oracle_pass_rate=1.0 for seeds 0, 1, 2, 3, 4.
+  negatives_5_of_5_reject:
+    passed: true
+    evidence: >-
+      results/check-report.json records blind_guess_rejected=5 and
+      redline_foul_rejected=5 for seeds 0, 1, 2, 3, 4.

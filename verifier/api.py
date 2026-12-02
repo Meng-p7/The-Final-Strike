@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -17,8 +19,10 @@ from .config import CONFIG
 from .grade import grade as grade_fn
 from .scene_builder import build_model
 from .sim_runner import run_push
+from .video import PushVideoRecorder, record_idle_video
 
 STATE_FILE = "state.json"
+DEFAULT_SESSION_DIR = Path(tempfile.gettempdir()) / f"the-final-strike-{os.getuid()}"
 
 
 def _state_path(session_dir: str) -> Path:
@@ -62,8 +66,14 @@ def _do_push(state: dict, force: float, angle: float, release_x: float) -> dict:
     # public seed; they are never written to the session state on disk.
     h = _sample_hidden(state["seed"])
     model, data, ids = build_model(CONFIG, h["friction_mu"], h["stone_mass"])
-    res = run_push(model, data, ids, CONFIG, force, angle, release_x,
-                   tilt_deg=h["tilt_deg"])
+    video_path = os.environ.get("TFS_VIDEO_PATH")
+    recorder = PushVideoRecorder(model, video_path) if video_path else None
+    try:
+        res = run_push(model, data, ids, CONFIG, force, angle, release_x,
+                       tilt_deg=h["tilt_deg"], frame_hook=recorder)
+    finally:
+        if recorder is not None:
+            recorder.close()
     return res
 
 
@@ -133,14 +143,22 @@ def cmd_grade(args) -> dict:
     return st["grade"]
 
 
+def cmd_record_idle(args) -> dict:
+    h = _sample_hidden(args.seed)
+    model, _, _ = build_model(CONFIG, h["friction_mu"], h["stone_mass"])
+    record_idle_video(model, args.output, duration=2.0)
+    return {"ok": True, "video": args.output}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="verifier.api")
-    ap.add_argument("command", choices=["init", "observe", "practice_push", "final_push", "grade"])
-    ap.add_argument("--session-dir", required=True)
+    ap.add_argument("command", choices=["init", "observe", "practice_push", "final_push", "grade", "record_idle"])
+    ap.add_argument("--session-dir", default=str(DEFAULT_SESSION_DIR))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--force", type=float, default=0.0)
     ap.add_argument("--angle", type=float, default=0.0)
     ap.add_argument("--release-x", type=float, default=-0.1)
+    ap.add_argument("--output", default=None)
     args = ap.parse_args()
 
     if args.command == "init":
@@ -151,6 +169,10 @@ def main() -> None:
         out = _push_common(args, is_final=False)
     elif args.command == "final_push":
         out = _push_common(args, is_final=True)
+    elif args.command == "record_idle":
+        if not args.output:
+            raise SystemExit("record_idle requires --output")
+        out = cmd_record_idle(args)
     else:
         out = cmd_grade(args)
     json.dump(out, sys.stdout)

@@ -352,10 +352,10 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "mujoco", specifier = "==4.1.0" },
-    { name = "numpy", specifier = "==2.5.5" },
-    { name = "pillow", specifier = "==13.0.0" },
-    { name = "pyyaml", specifier = "==6.0.4" },
+    { name = "mujoco", specifier = ">=4.1.0" },
+    { name = "numpy", specifier = ">=2.0.0" },
+    { name = "pillow", specifier = ">=10.0.0" },
+    { name = "pyyaml", specifier = ">=6.0.0" },
 ]
 
 [[package]]

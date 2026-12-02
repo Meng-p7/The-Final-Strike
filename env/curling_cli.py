@@ -23,11 +23,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_SESSION_DIR = Path(tempfile.gettempdir()) / f"the-final-strike-{os.getuid()}"
 
 
 def _call(command: str, session_dir: str, **params) -> dict:
@@ -37,17 +40,17 @@ def _call(command: str, session_dir: str, **params) -> dict:
         argv += [f"--{key.replace('_', '-')}", str(val)]
     proc = subprocess.run(argv, cwd=REPO_ROOT, capture_output=True, text=True)
     if proc.returncode != 0:
-        raise RuntimeError(
-            f"verifier rejected `{command}`: {proc.stderr.strip() or proc.stdout.strip()}"
-        )
+        message = proc.stderr.strip() or proc.stdout.strip() or "unknown verifier error"
+        message = message.replace(str(session_dir), "<session>").replace("state.json", "<session-state>")
+        raise RuntimeError(f"verifier rejected `{command}`: {message}")
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 
 class Session:
     """One episode. `seed` initialises the hidden physics on first use."""
 
-    def __init__(self, session_dir: str, seed: int | None = None):
-        self.session_dir = str(session_dir)
+    def __init__(self, session_dir: str | Path | None = None, seed: int | None = None):
+        self.session_dir = str(session_dir or DEFAULT_SESSION_DIR)
         if seed is not None:
             _call("init", self.session_dir, seed=int(seed))
 
@@ -71,7 +74,7 @@ def main() -> None:
                                  description="Agent interface for the-final-strike")
     ap.add_argument("command",
                     choices=["init", "observe", "practice_push", "final_push", "grade"])
-    ap.add_argument("--session-dir", default=".tfs_session")
+    ap.add_argument("--session-dir", default=str(DEFAULT_SESSION_DIR))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--force", type=float, default=0.0)
     ap.add_argument("--angle", type=float, default=0.0)
