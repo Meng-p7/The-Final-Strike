@@ -260,11 +260,13 @@ def run_trial(
     token_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
     final_result: dict[str, Any] | None = None
     failure_reason: str | None = None
+    simulation_error: str | None = None
 
     try:
         init = _run_cli(session_dir, "init", {"seed": seed})
         if "error" in init:
             failure_reason = f"init_error: {init['error']}"
+            simulation_error = init["error"]
             messages.append({"role": "user", "content": json.dumps(init)})
 
         for round_index in range(MAX_ROUNDS):
@@ -341,6 +343,10 @@ def run_trial(
                     if viewer:
                         extra_env["TFS_VIEWER"] = "1"
                 result = _run_cli(session_dir, name, arguments, extra_env=extra_env)
+                # A verifier rejection is {"ok": False, "error": ...} (a model
+                # mistake); a bare {"error": ...} means the simulator crashed.
+                if "error" in result and result.get("ok") is not False:
+                    simulation_error = result["error"]
                 if expected_video is not None:
                     if expected_video.exists():
                         videos.append(_repo_relative(expected_video))
@@ -365,6 +371,8 @@ def run_trial(
 
         if final_result is None and failure_reason is None:
             failure_reason = "max_rounds_reached"
+        if simulation_error is not None and final_result is None and failure_reason in (None, "max_rounds_reached"):
+            failure_reason = f"simulation_error: {simulation_error}"
         grade = (final_result or {}).get("grade") or {}
         if final_result is not None and failure_reason is None:
             if grade.get("passed"):
@@ -383,7 +391,16 @@ def run_trial(
                 recording_failure = "video_recording_failed: no_push_fallback"
         if recording_failure is not None:
             failure_reason = recording_failure
+        # Infrastructure faults must fail the process; model ability must not.
+        reason = failure_reason or ""
+        infra_error = (
+            simulation_error is not None
+            or reason.startswith(("api_", "init_error", "simulation_error"))
+            or video_failure is not None
+            or recording_failure is not None
+        )
         return {
+            "infra_error": infra_error,
             "model": model,
             "base_url": base_url,
             "api_format": api_format,
@@ -482,12 +499,25 @@ def main(argv: list[str] | None = None) -> int:
     if not video_dir.is_absolute():
         video_dir = ROOT / video_dir
 
+    infra_error = False
     for seed in args.seeds:
-        trial = run_trial(
-            args.model, base_url, api_key, seed, system_prompt,
-            video_dir=video_dir, api_format=api_format, viewer=args.viewer,
-        )
-        _update_summary(SUMMARY_FILE, trial)
+        try:
+            trial = run_trial(
+                args.model, base_url, api_key, seed, system_prompt,
+                video_dir=video_dir, api_format=api_format, viewer=args.viewer,
+            )
+        except (OSError, RuntimeError) as exc:
+            # A crash inside the trial process (e.g. recorder failure) is an
+            # infrastructure fault, not a model result.
+            print(f"[{args.model}] seed={seed} INFRA_ERROR: {exc}", file=sys.stderr, flush=True)
+            infra_error = True
+            continue
+        try:
+            _update_summary(SUMMARY_FILE, trial)
+        except (OSError, ValueError, TypeError) as exc:
+            print(f"[{args.model}] seed={seed} SUMMARY_SAVE_FAILED: {exc}", file=sys.stderr, flush=True)
+            infra_error = True
+        infra_error = infra_error or bool(trial.get("infra_error"))
         status = "PASS" if trial["passed"] else "FAIL"
         error = "n/a" if trial["final_error_m"] is None else f"{trial['final_error_m']:.4f}m"
         foul = "n/a" if trial["foul"] is None else str(trial["foul"])
@@ -500,7 +530,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     print(f"summary: {SUMMARY_FILE}")
-    return 0
+    return 1 if infra_error else 0
 
 
 if __name__ == "__main__":
