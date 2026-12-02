@@ -7,7 +7,7 @@
 
 一个隔离的 MuJoCo 物理推理基准：智能体在红线后方进行 3 次试探性推击，推断隐藏的冰面摩擦，然后只做一次冰壶投递。
 
-本题是为 `http://agentfrontierlab.org/agents-physical-gaokao/` 投稿的基准问题，通过评审后将合并进官方仓库。
+本题是为 [http://agentfrontierlab.org/agents-physical-gaokao/](http://agentfrontierlab.org/agents-physical-gaokao/) 投稿的基准问题，通过评审后将合并进官方仓库。
 
 ![cover.png](cover.png)
 

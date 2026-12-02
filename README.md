@@ -7,7 +7,7 @@
 
 An isolated MuJoCo benchmark for physical reasoning: agents use 3 probe pushes behind a boundary to infer hidden friction before one final curling-stone strike.
 
-This task is a contributed benchmark problem for `http://agentfrontierlab.org/agents-physical-gaokao/`, and will be merged into the official repository upon review approval.
+This task is a contributed benchmark problem for [http://agentfrontierlab.org/agents-physical-gaokao/](http://agentfrontierlab.org/agents-physical-gaokao/), and will be merged into the official repository upon review approval.
 
 ![cover.png](cover.png)
 
