@@ -36,21 +36,6 @@ This runs the oracle and both negative controls across five seeds, then writes `
 
 `run_trials.py` uses only the Python standard library and supports OpenAI-compatible Chat Completions APIs, including DeepSeek.
 
-```bash
-export DEEPSEEK_API_KEY="..."
-uv run python run_trials.py --model deepseek-chat --seeds 10 11 12
-
-# OpenAI-compatible endpoint
-export OPENAI_API_KEY="..."
-uv run python run_trials.py \
-  --model gpt-4o-mini \
-  --base-url https://api.openai.com/v1 \
-  --seeds 10 11 12
-```
-
-Trial traces, token usage, and recorded video paths are appended to `results/summary.json` without overwriting other models' records.
-
-### Use your own OpenAI-compatible API
 
 ```bash
 export MY_API_KEY="..."
@@ -68,12 +53,6 @@ The endpoint must expose `POST /chat/completions` and accept Bearer authenticati
 
 Every practice or final push that reaches the simulator is recorded regardless of whether it passes or fails. If a trial ends before any push completes (API error, timeout, invalid actions, or round limit), an initial-scene diagnostic video is generated automatically:
 
-```text
-results/videos/<model>_seed<seed>_practice1.mp4
-results/videos/<model>_seed<seed>_practice2.mp4
-results/videos/<model>_seed<seed>_practice3.mp4
-results/videos/<model>_seed<seed>_final.mp4
-results/videos/<model>_seed<seed>_no_push.mp4
-```
+
 
 The per-seed `videos` list in `results/summary.json` contains the generated paths. A missing `ffmpeg` binary or recording failure prevents the trial from being reported as passed.
