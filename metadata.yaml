@@ -1,0 +1,31 @@
+task_id: the-final-strike
+project: mujoco-curling
+title: "Agents' Physical Gaokao: The Final Strike"
+author:
+  name: Meng-p7
+  affiliation: East China University of Science and Technology
+version: 0.1.0
+runtime:
+  python: "3.12"
+  manager: uv
+  simulator: mujoco
+  device: cpu
+capabilities:
+  - robotic-manipulation
+  - physics-simulation
+  - calibration
+  - black-box-system-identification
+  - precise-control
+  - muJoCo
+interface:
+  entrypoint: env/curling_cli.py
+  commands:
+    - observe
+    - practice_push
+    - final_push
+rules:
+  practice_pushes: 3
+  final_pushes: 1
+  target_xy: [1.65, 0.0]
+  target_radius: 0.08
+  redline_x: 0.0
