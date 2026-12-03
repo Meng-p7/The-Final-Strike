@@ -163,7 +163,7 @@ class NewtonBackend:
         sim_utils.create_prim("/World/Scene", "Xform", usd_path=str(SCENE_USD))
         light_cfg = sim_utils.DomeLightCfg(intensity=3000.0, color=(0.85, 0.90, 1.0))
         light_cfg.func("/World/Light", light_cfg)
-        if self.runtime.renderer == "warp_camera":
+        if self.runtime.renderer in ("warp_camera", "ovrtx"):
             self._spawn_camera()
 
     def _spawn_camera(self) -> None:
