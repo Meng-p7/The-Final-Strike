@@ -1,34 +1,22 @@
 task_id: the-final-strike
-project: newton-curling
+project: mujoco-curling
 title: "Agents' Physical Gaokao: The Final Strike"
 author:
   name: Meng-p7
   affiliation: East China University of Science and Technology
-version: 0.2.0
+version: 0.1.0
 runtime:
   python: "3.12"
   manager: uv
-  simulator: newton-mjwarp
-  framework: isaaclab
-  scene_format: openusd
-  device: cuda
-  clock_modes: [paused, realtime]
-  renderers: [warp_gl, warp_camera, ovrtx]
-versions:
-  isaaclab: "3.0.0"
-  newton: "1.6.1"
-  warp: "1.17.0"
-  mujoco_warp: "3.12.0"
-  mujoco_usd_converter: "0.6.0"
+  simulator: mujoco
+  device: cpu
 capabilities:
   - robotic-manipulation
   - physics-simulation
   - calibration
   - black-box-system-identification
   - precise-control
-  - newton
-  - mujoco-warp
-  - openusd
+  - muJoCo
 interface:
   entrypoint: env/curling_cli.py
   commands:

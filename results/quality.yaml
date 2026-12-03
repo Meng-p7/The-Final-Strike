@@ -1,43 +1,25 @@
 task_id: the-final-strike
-version: 0.2.0
-checked_at: "2026-12-03"
+checked_at: "2026-12-02"
 checks:
   hidden_params_not_in_env:
     passed: true
     evidence: >-
-      pytest verifies that init/observe do not expose seed, friction_mu,
-      stone_mass or tilt_deg. Hidden values are reconstructed only in verifier.api.
-  main_runtime_no_standalone_mujoco:
+      env/curling_cli.py exposes only observe, practice_push, final_push and grade;
+      verifier/api.py reconstructs hidden friction, mass and tilt in memory from
+      the seed and never writes them to state.json or agent-facing JSON.
+  redline_geom_latch:
     passed: true
     evidence: >-
-      AST import-boundary tests confirm verifier/ and env/ do not import mujoco.
-      Legacy standalone MuJoCo modules are isolated under sim-audit/mujoco.
-  openusd_canonical_scene:
+      sim_runner.py latches a foul whenever an arm bounding edge or any U-head
+      front-edge site reaches x >= 0.0; negatives/redline_foul.py is rejected on
+      all five calibration seeds.
+  oracle_5_of_5_pass:
     passed: true
     evidence: >-
-      The generated USD component contains the fixed-base arm, U-groove pusher,
-      free stone, rink, red line and target house. pxr validation passes.
-  newton_cpu_free_slide:
+      results/check-report.json records oracle_passed=5, oracle_total=5 and
+      oracle_pass_rate=1.0 for seeds 0, 1, 2, 3, 4.
+  negatives_5_of_5_reject:
     passed: true
     evidence: >-
-      Newton 1.6.1 CPU probe measured 0.35249 m versus 0.33979 m analytical
-      Coulomb stopping distance for mu=0.15, v=1 m/s (3.74% relative error).
-  newton_cpu_determinism:
-    passed: true
-    evidence: >-
-      Two identical CPU free-slide probes produced absolute delta 0.0 m.
-  ik_ready_pose:
-    passed: true
-    evidence: >-
-      The Newton analytic IK solver reaches the canonical ready pose from the
-      locked home seed; pytest checks all six joint values within 1e-3.
-  static_validation:
-    passed: true
-    evidence: >-
-      compileall passed, Ruff reported all checks passed, and pytest reported
-      15 passed.
-  cuda_calibration:
-    passed: null
-    evidence: >-
-      Pending Ubuntu 22.04/NVIDIA GPU or cloud GPU run. The current Windows host
-      has no CUDA driver. Required checks are listed in results/check-report.json.
+      results/check-report.json records blind_guess_rejected=5 and
+      redline_foul_rejected=5 for seeds 0, 1, 2, 3, 4.

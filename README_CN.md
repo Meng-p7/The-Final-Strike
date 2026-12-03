@@ -5,9 +5,9 @@
 
 # The Final Strike（最后一击）
 
-一个隔离的具身物理推理基准：智能体在红线后方进行 3 次试探性推击，推断隐藏的冰面摩擦，然后只做一次冰壶投递。
+一个隔离的 MuJoCo 物理推理基准：智能体在红线后方进行 3 次试探性推击，推断隐藏的冰面摩擦，然后只做一次冰壶投递。
 
-v2 分支已迁移到 **OpenUSD + Isaac Lab 3.0 + Newton/MuJoCo Warp**。默认运行路径不依赖 Kit；独立版 MuJoCo 仅保留在 `sim-audit/` 中用于跨仿真器审计。
+本题是为 [http://agentfrontierlab.org/agents-physical-gaokao/](http://agentfrontierlab.org/agents-physical-gaokao/) 投稿的基准问题，通过评审后将合并进官方仓库。
 
 ![cover.gif](cover.gif)
 
@@ -20,73 +20,26 @@ v2 分支已迁移到 **OpenUSD + Isaac Lab 3.0 + Newton/MuJoCo Warp**。默认�
 - 智能体接口：只能用 `env/curling_cli.py`。
 - 物理与评分：完全隔离在 `verifier/` 中。
 
-## v2 技术栈
-
-| 组件 | 版本 |
-| --- | --- |
-| Isaac Lab | `3.0.0` |
-| Newton | `1.6.1` |
-| Warp | `1.17.0` |
-| MuJoCo Warp | `3.12.0` |
-| MuJoCo USD 转换器 | `0.6.0` |
-| Python | `3.12` |
-
-版本组合遵循 Isaac Lab 3.0.0 GA 官方清单，没有混用更新的 Newton 或 MuJoCo Warp。
-
-运行时使用的标准资产位于 [`assets/usd/the_final_strike`](assets/usd/the_final_strike)。[`assets/source`](assets/source) 中的 MJCF/STL 仅用于可复现地重新生成 USD。
-
 ## 环境安装
-
-推荐使用 Ubuntu 22.04 + NVIDIA GPU 运行默认 CUDA 路径：
 
 ```bash
 sudo apt update && sudo apt install -y ffmpeg
-uv sync --frozen
+uv sync
 ```
 
-`ffmpeg` 只用于 MP4 编码。修改源几何后，可重新生成标准 USD 资产：
-
-```bash
-uv sync --frozen --extra assets
-uv run python tools/build_usd_assets.py
-```
-
-## 时钟与渲染模式
-
-`paused` 是默认的确定性模式：只有执行推击命令时物理才前进。
-
-`realtime` 会在每次推击期间按单调墙钟 pacing 同一个 Newton 步进循环：
-
-```bash
-uv run python env/curling_cli.py init \
-  --seed 42 --session-dir /tmp/tfs-session \
-  --clock realtime --renderer warp_gl --device cuda:0
-```
-
-渲染与物理解耦：
-
-- `warp_gl`：用于闭环控制和 RL 的轻量 Newton OpenGL；
-- `warp_camera`：Newton Warp 相机渲染；
-- `ovrtx`：可选的无 Kit OVRTX 照片级渲染；
-- `none`：无画面输出的 headless 物理。
+`ffmpeg` 只用于 MP4 编码；Python 评测端不额外安装依赖。
 
 ## 本地校准
 
 ```bash
-uv run python run_calibration.py --device cuda:0
+uv run python run_calibration.py
 ```
 
-该命令会在五个 seed 上运行参考解和两个反例，写入 `results/check-report.json`，并生成 `results/cover.png`。
-
-仅物理回归探针可在 CPU 上运行，不需要 Isaac Lab：
-
-```bash
-uv run python -m verifier.probes --device cpu
-```
+该命令会在五个 seed 上运行参考解法（oracle）和两个反例，然后写入 `results/check-report.json`。基准封面图是仓库根目录的 `cover.gif`。
 
 ## 运行模型试跑
 
-`run_trials.py` 支持 OpenAI 兼容的 Chat Completions API 和 Anthropic 原生 Messages API。先设置 API Key，然后运行：
+`run_trials.py` 只依赖 Python 标准库，同时支持 OpenAI 兼容的 Chat Completions API 和 Anthropic 原生 Messages API。先设置对应服务商的 API Key 环境变量（OpenAI 兼容服务商用 `DEEPSEEK_API_KEY` / `OPENAI_API_KEY`，Anthropic 用 `ANTHROPIC_API_KEY`），然后运行：
 
 ```bash
 export DEEPSEEK_API_KEY="..."
@@ -94,12 +47,39 @@ uv run python run_trials.py \
   --api-format openai \
   --model deepseek-flash \
   --base-url https://api.deepseek.com \
+  --api-key "$DEEPSEEK_API_KEY" \
   --seeds 10 11 12 \
   --video-dir results/videos
 ```
 
-加 `--viewer` 可在每次推击时启用 Newton GL 可视化。视频使用所选渲染器生成；如果要求的视频录制失败，本次试跑不会判为通过。
+不同服务商之间只需要改 `--base-url` 和 `--api-format`：
 
-## 验证
+| 服务商 | `--base-url` | `--api-format` |
+| :--- | :--- | :--- |
+| DeepSeek | `https://api.deepseek.com` | `openai`（默认） |
+| OpenAI | `https://api.openai.com/v1` | `openai` |
+| OpenAI 兼容中转站 | `https://<relay-host>/v1` | `openai` |
+| Anthropic | `https://api.anthropic.com/v1` | `anthropic` |
 
-Windows/Ubuntu/CUDA 验证矩阵见 [`docs/validation.md`](docs/validation.md)，迁移架构见 [`docs/v2-architecture.md`](docs/v2-architecture.md)。
+`--api-format` 默认是 `openai`；当 `--base-url` 指向 `api.anthropic.com` 时会自动识别为 `anthropic`；`--base-url` 末尾多余的 `/` 会被自动去掉。OpenAI 兼容服务商使用 `POST /chat/completions` 和 Bearer 认证；Anthropic 使用 `POST /messages`，请求头带 `x-api-key` 和 `anthropic-version`。如果省略 `--api-key`，脚本会先读取所选服务商的环境变量，再回退到 `OPENAI_API_KEY`。
+
+### 实时可视化窗口（可选）
+
+加 `--viewer` 后，每次推击仿真时会打开一个 MuJoCo 窗口，方便在 API 试跑过程中直接看机械臂和冰壶的动作：
+
+```bash
+uv run python run_trials.py \
+  --api-format openai \
+  --model deepseek-flash \
+  --base-url https://api.deepseek.com \
+  --seeds 10 11 12 \
+  --viewer
+```
+
+每次推击会开一个窗口，按接近真实速度播放，推击结束后自动关闭。它需要图形桌面环境（X11 / Wayland）；在无图形界面的机器上窗口会被静默跳过，试跑照常进行，视频录制不受影响。
+
+### 自动录制视频
+
+任何进入仿真器的练习推击或最终推击都会被录制，无论结果通过还是失败。如果一次试跑在任何推击完成前就结束了（例如 API 报错、超时、动作非法或轮数用尽），脚本会尝试录制一段静止的兜底视频。
+
+`results/summary.json` 中每个 seed 的 `videos` 字段记录了生成的视频路径。如果系统里没有 `ffmpeg`，或者录制失败，这次试跑不会被判为通过。

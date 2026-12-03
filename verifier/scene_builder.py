@@ -15,7 +15,7 @@ import numpy as np
 
 from .config import Config
 
-ASSET_XML = "assets/source/i2rt_yam/yam.xml"
+ASSET_XML = "verifier/assets/i2rt_yam/yam.xml"
 
 # joint names of the 6 arm joints (fingers excluded from IK)
 ARM_JOINTS = [f"joint{i}" for i in range(1, 7)]

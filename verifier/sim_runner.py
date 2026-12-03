@@ -135,8 +135,7 @@ def run_push(
     hold[2] += 0.06
 
     # ---------- SLIDE ----------
-    def stone_speed() -> float:
-        return float(np.linalg.norm(data.qvel[ids.stone_dof : ids.stone_dof + 3]))
+    stone_speed = lambda: float(np.linalg.norm(data.qvel[ids.stone_dof: ids.stone_dof + 3]))
     t_slide = 0.0
     t_rest = 0.0
     while t_slide < rules.slide_timeout:
