@@ -30,7 +30,7 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SESSION_DIR = Path(tempfile.gettempdir()) / f"the-final-strike-{os.getuid()}"
+DEFAULT_SESSION_DIR = Path(tempfile.gettempdir()) / f"the-final-strike-{getattr(os, 'getuid', lambda: os.getpid)()}"
 
 
 def _call(command: str, session_dir: str, **params) -> dict:
@@ -49,10 +49,20 @@ def _call(command: str, session_dir: str, **params) -> dict:
 class Session:
     """One episode. `seed` initialises the hidden physics on first use."""
 
-    def __init__(self, session_dir: str | Path | None = None, seed: int | None = None):
+    def __init__(
+        self,
+        session_dir: str | Path | None = None,
+        seed: int | None = None,
+        clock: str = "paused",
+        renderer: str = "warp_gl",
+        device: str | None = None,
+    ):
         self.session_dir = str(session_dir or DEFAULT_SESSION_DIR)
         if seed is not None:
-            _call("init", self.session_dir, seed=int(seed))
+            params = {"seed": int(seed), "clock": clock, "renderer": renderer}
+            if device is not None:
+                params["device"] = device
+            _call("init", self.session_dir, **params)
 
     def observe(self) -> dict:
         return _call("observe", self.session_dir)
@@ -79,11 +89,16 @@ def main() -> None:
     ap.add_argument("--force", type=float, default=0.0)
     ap.add_argument("--angle", type=float, default=0.0)
     ap.add_argument("--release-x", type=float, default=-0.1)
+    ap.add_argument("--clock", choices=("paused", "realtime"), default="paused")
+    ap.add_argument("--renderer", choices=("none", "warp_gl", "warp_camera", "ovrtx"), default="warp_gl")
+    ap.add_argument("--device", default=None)
     args = ap.parse_args()
 
     params = {}
     if args.command == "init":
-        params["seed"] = args.seed
+        params = {"seed": args.seed, "clock": args.clock, "renderer": args.renderer}
+        if args.device is not None:
+            params["device"] = args.device
     if args.command in ("practice_push", "final_push"):
         params.update(force=args.force, angle=args.angle, release_x=args.release_x)
     out = _call(args.command, args.session_dir, **params)

@@ -1,0 +1,29 @@
+#usda 1.0
+(
+    "The Final Strike v2 canonical OpenUSD scene"
+    customLayerData = {
+        string creator = "MuJoCo USD Converter v0.6.0"
+    }
+    defaultPrim = "the_final_strike"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "the_final_strike" (
+    prepend apiSchemas = ["GeomModelAPI"]
+    assetInfo = {
+        string name = "the_final_strike"
+    }
+    kind = "component"
+    prepend payload = @./Payload/Contents.usda@
+)
+{
+    float3[] extentsHint = [(-6, -6, -0.101), (6, 6, 0.3564998), (3.4028235e38, 3.4028235e38, 3.4028235e38), (-3.4028235e38, -3.4028235e38, -3.4028235e38), (3.4028235e38, 3.4028235e38, 3.4028235e38), (-3.4028235e38, -3.4028235e38, -3.4028235e38), (-0.998, -0.11300007, 0.083), (-0.2349003, 0.11299992, 0.36900002)]
+}
+
+def PhysicsScene "PhysicsScene" (
+    prepend payload = @./Payload/Contents.usda@</PhysicsScene>
+)
+{
+}

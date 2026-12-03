@@ -16,7 +16,7 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -80,7 +80,7 @@ ANTHROPIC_TOOLS = [
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _repo_relative(path: Path) -> str:
@@ -299,9 +299,6 @@ def run_trial(
                     name, arguments = _directive(block.get("name"), block.get("input", {}))
                     if name is not None and arguments is not None:
                         directives.append((block.get("id") or f"call-{round_index}", name, arguments, True))
-                assistant_content = "\n".join(
-                    block.get("text", "") for block in blocks if block.get("type") == "text"
-                )
             else:
                 choices = response.get("choices") or []
                 if not choices:
@@ -319,7 +316,6 @@ def run_trial(
                     name, arguments, call_id = _content_directive(message.get("content"))
                     if name is not None and arguments is not None:
                         directives.append((call_id or f"json-{round_index}", name, arguments, False))
-                assistant_content = message.get("content") or ""
 
             if not directives:
                 if api_format == "anthropic":
@@ -470,7 +466,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--seeds", nargs="+", type=int, default=[0, 1, 2])
     parser.add_argument("--video-dir", default="results/videos", help="Directory for per-push MP4 recordings.")
     parser.add_argument("--viewer", action="store_true",
-                        help="Open a live MuJoCo window during each push (requires a graphical desktop).")
+                        help="Open a live Newton GL window during each push (requires a graphical desktop).")
     return parser
 
 

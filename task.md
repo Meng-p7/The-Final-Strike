@@ -44,6 +44,18 @@ print(s.practice_push(force=5.0, angle=0.0, release_x=-0.22))
 print(s.final_push(force=5.3, angle=2.6, release_x=-0.22))
 ```
 
+## Runtime modes
+
+The verifier uses OpenUSD assets, Isaac Lab 3.0 and the Newton/MuJoCo Warp solver. The default `paused` clock advances physics only while a push command is running. Optional `realtime` mode paces the same stepping loop to a monotonic wall clock during each push.
+
+```bash
+uv run python env/curling_cli.py init \
+  --seed 42 --session-dir /tmp/tfs-session \
+  --clock realtime --renderer warp_gl --device cuda:0
+```
+
+Renderer choice does not change physics or grading. `warp_gl` and `warp_camera` are lightweight closed-loop paths; `ovrtx` is an optional photo-real perception path; `none` disables frame capture.
+
 ## Push parameters
 
 | Parameter | Allowed range | Meaning |
